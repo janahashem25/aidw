@@ -66,24 +66,26 @@ Restart the Worker and create a task. To go back: `dotnet user-secrets remove "A
 
 ## Status
 
-Phase 1 (Foundation): code complete, simulated agents.
+Phase 1 (Foundation) is built. Phase 2 has a light version: keyword search over a local folder. The Planner can use a local model.
+Coding, testing, review and publishing are **simulated**: a task goes through every state, approval, budget check and audit
+event, but no code is changed, built or pushed. Not built yet: commit snapshots, the sandbox, the symbol graph, vector search
+and evaluation.
 
 | Project | What it does |
 | --- | --- |
-| `src/Aidw.Domain` | State machine, Policy Engine with project scope, patch validator, contracts, budgets, audit chain, admission scheduler. No dependencies. |
-| `src/Aidw.Infrastructure` | EF Core + PostgreSQL with four-layer project isolation, transition service, audit writer, leases, idempotent steps, model gateway (budgets, concurrency, usage), Hangfire jobs, simulated step handlers |
-| `src/Aidw.Api` | Minimal APIs under `/api/projects/{projectId}`, GitHub sign-in (plus a Development-only dev login), approvals, SignalR hub `/hubs/tasks`, OpenAPI at `/openapi/v1.json` |
+| `src/Aidw.Domain` | State machine, Policy Engine with project scope, patch validator, contracts, budgets, audit chain, admission scheduler, code search and plan parsing. No dependencies. |
+| `src/Aidw.Infrastructure` | EF Core + PostgreSQL with four-layer project isolation, transition service, audit writer, leases, idempotent steps, model gateway (budgets, concurrency, usage), Hangfire jobs, Ollama client and Planner, simulated step handlers |
+| `src/Aidw.Api` | Minimal APIs under `/api/projects/{projectId}`, GitHub sign-in (plus a Development-only dev login), approvals, code search, SignalR hub `/hubs/tasks`, OpenAPI at `/openapi/v1.json` |
 | `src/Aidw.Worker` | Hangfire server: step jobs, admission (round-robin across projects) and recovery (expired leases and approvals) every minute |
-| `tests/Aidw.Domain.Tests` | 70 xUnit test cases |
+| `tests/Aidw.Domain.Tests` | 96 xUnit test cases |
 | `tests/Aidw.IsolationTests` | 41 tests that try to cross from one project into another |
-| `web` | React app: projects, tasks, approvals, results and history |
-
-Phase 1 agents and sandbox runs are **simulated**: a task goes through every state, approval, budget check and audit event,
-but no model is called and no code is built. Phases 2-4 replace the simulated handlers with the indexer, real agents and the sandbox.
+| `web` | React app: projects, code search, tasks, approvals, results and history |
 
 ## Requirements
 
 - .NET 10 SDK
+- Node.js 22 or newer (web app)
+- Ollama (optional, for the local Planner)
 - PostgreSQL 16 or 17 (local install or `docker compose up -d`)
 - EF Core tools: `dotnet tool install --global dotnet-ef`
 
