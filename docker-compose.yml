@@ -1,0 +1,21 @@
+# Local development database: PostgreSQL 17 with pgvector.
+# Start: docker compose up -d
+# "postgres" is the admin. scripts/db/bootstrap.sql creates aidw_owner (migrations), aidw_app (runtime, not superuser)
+# and aidw_platform (no login), plus the databases aidw_sec and aidw_sec_test.
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      AIDW_OWNER_PASSWORD: aidw_owner_dev
+      AIDW_APP_PASSWORD: aidw_app_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - aidw-pg:/var/lib/postgresql/data
+      - ./scripts/db/docker-init.sh:/docker-entrypoint-initdb.d/01-aidw.sh:ro
+      # Mounted with a non-.sql name so the entrypoint does not run it directly (it needs psql variables).
+      - ./scripts/db/bootstrap.sql:/docker-entrypoint-initdb.d/bootstrap.sql.in:ro
+volumes:
+  aidw-pg:

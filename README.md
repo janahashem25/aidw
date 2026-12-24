@@ -1,0 +1,133 @@
+# AI Developer Workspace (AIDW)
+
+Backend for the AI Developer Workspace, built from the Final Project Report v2.1 (multi-project).
+
+## Status
+
+Phase 1 (Foundation): code complete, simulated agents.
+
+| Project | What it does |
+| --- | --- |
+| `src/Aidw.Domain` | State machine, Policy Engine with project scope, patch validator, contracts, budgets, audit chain, admission scheduler. No dependencies. |
+| `src/Aidw.Infrastructure` | EF Core + PostgreSQL with four-layer project isolation, transition service, audit writer, leases, idempotent steps, model gateway (budgets, concurrency, usage), Hangfire jobs, simulated step handlers |
+| `src/Aidw.Api` | Minimal APIs under `/api/projects/{projectId}`, GitHub sign-in (plus a Development-only dev login), approvals, SignalR hub `/hubs/tasks`, OpenAPI at `/openapi/v1.json` |
+| `src/Aidw.Worker` | Hangfire server: step jobs, admission (round-robin across projects) and recovery (expired leases and approvals) every minute |
+| `tests/Aidw.Domain.Tests` | 70 xUnit test cases |
+
+Phase 1 agents and sandbox runs are **simulated**: a task goes through every state, approval, budget check and audit event,
+but no model is called and no code is built. Phases 2-4 replace the simulated handlers with the indexer, real agents and the sandbox.
+
+## Requirements
+
+- .NET 10 SDK
+- PostgreSQL 16 or 17 (local install or `docker compose up -d`)
+- EF Core tools: `dotnet tool install --global dotnet-ef`
+
+## Database roles (security remediation, v2.1)
+
+| Role | Used for | Can |
+| --- | --- | --- |
+| `aidw_owner` | Migration mode only (`--migrate`) | Own the `aidw` schema; run migrations, `rls.sql`, `functions.sql`, `grants.sql` |
+| `aidw_app` | Api and Worker at runtime | Read and write rows under row-level security; never alter tables, policies or triggers |
+| `aidw_platform` | Nobody logs in; owns the platform scan functions | Read a few ID and state columns, only through those functions |
+
+Databases: `aidw_sec` (development) and `aidw_sec_test` (isolation tests). The old `aidw` database is never used or changed.
+
+## First run
+
+**1. Bootstrap the roles and databases (once, as the PostgreSQL superuser):**
+
+```powershell
+$env:PGPASSWORD = "postgres"
+& "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -h localhost -v owner_password=aidw_owner_dev -v app_password=aidw_app_dev -f scripts\db\bootstrap.sql
+```
+
+**2. Store the connection strings in user secrets (passwords never go in appsettings.json):**
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:AidwOwner" "Host=localhost;Port=5432;Database=aidw_sec;Username=aidw_owner;Password=aidw_owner_dev" --project src/Aidw.Api
+dotnet user-secrets set "ConnectionStrings:Aidw" "Host=localhost;Port=5432;Database=aidw_sec;Username=aidw_app;Password=aidw_app_dev" --project src/Aidw.Api
+dotnet user-secrets set "ConnectionStrings:Aidw" "Host=localhost;Port=5432;Database=aidw_sec;Username=aidw_app;Password=aidw_app_dev" --project src/Aidw.Worker
+```
+
+**3. Migration mode (as `aidw_owner`; run again after pulling new migrations):**
+
+```powershell
+dotnet run --project src/Aidw.Api -- --migrate
+```
+
+**4. Start the Api and Worker (as `aidw_app`), then run the demo:**
+
+```powershell
+$env:AIDW_ENABLE_DEV_LOGIN = "1"; dotnet run --project src/Aidw.Api      # window 1
+dotnet run --project src/Aidw.Worker                                     # window 2
+powershell -ExecutionPolicy Bypass -File scripts\demo.ps1                # window 3
+```
+
+Both processes run a read-only **security startup check** and refuse to start if, for example, they connect as a
+superuser or schema owner, a project table lacks row-level security, or migrations are pending.
+
+**Connection limits.** Each process caps its three pools (`Database:AppPoolSize`, `PlatformPoolSize`, `JobPoolSize` in
+`appsettings.json`). One Api and one Worker use at most 85 connections, under PostgreSQL's default `max_connections` of 100.
+Before running more instances, lower the caps or raise `max_connections`.
+
+## Creating a migration
+
+```powershell
+$env:ConnectionStrings__AidwOwner = "Host=localhost;Port=5432;Database=aidw_sec;Username=aidw_owner;Password=aidw_owner_dev"
+dotnet ef migrations add <Name> --project src/Aidw.Infrastructure --startup-project src/Aidw.Infrastructure --output-dir Persistence/Migrations
+dotnet run --project src/Aidw.Api -- --migrate
+```
+
+A new project-owned table must also be added to `Sql/rls.sql` and `Sql/grants.sql`; the startup check refuses to start until it is.
+
+## Rollback
+
+| Change | Rollback |
+| --- | --- |
+| Roles and databases (bootstrap) | `DROP DATABASE aidw_sec; DROP DATABASE aidw_sec_test; DROP ROLE aidw_app, aidw_platform, aidw_owner;` (as `postgres`) |
+| Code (any batch) | Revert the commit, or restore the previous zip |
+| Back to the old database | Set `ConnectionStrings:Aidw` to `Host=localhost;Port=5432;Database=aidw;Username=aidw;Password=aidw` for the Api and Worker, with the previous code |
+| Startup check blocks a start | Temporarily set `Security:StartupCheck` to `Warn` (logs problems) or `Off`; fix, then return to `Enforce` |
+
+## Troubleshooting
+
+- **`permission denied for database aidw_sec` when the Worker or Api starts Hangfire:** run as `postgres`
+  `GRANT CREATE ON DATABASE aidw_sec TO aidw_app;` (Hangfire setup only; row-level security is unaffected).
+- **`Security startup check failed`:** the log lists each problem and the fix, usually "Run migration mode".
+- **Dev login returns 404:** set `$env:AIDW_ENABLE_DEV_LOGIN = "1"` in the Api window before `dotnet run`.
+
+## Isolation tests
+
+37 tests that try to cross from one project into another: database configuration, reads, writes, platform scan
+functions, connection pools, SignalR, jobs, dev login and the full workflow.
+
+They run **only** against `aidw_sec_test`, and **drop and rebuild its `aidw` schema** on every run.
+
+```powershell
+$env:AIDW_TEST_OWNER_CONNECTION = "Host=localhost;Port=5432;Database=aidw_sec_test;Username=aidw_owner;Password=aidw_owner_dev"
+$env:AIDW_TEST_APP_CONNECTION = "Host=localhost;Port=5432;Database=aidw_sec_test;Username=aidw_app;Password=aidw_app_dev"
+dotnet test tests/Aidw.IsolationTests
+```
+
+`dotnet test` with no project path runs the unit tests and the isolation tests, so it needs the two variables too.
+The EF Core migration must exist first (see "Creating a migration").
+
+## Sign-in
+
+- **Development:** `POST /auth/dev-login` with `{ "login": "dev" }` signs in as a platform Admin. It needs the Development
+  environment, `Auth:EnableDevLogin`, and `AIDW_ENABLE_DEV_LOGIN=1`; never set that variable on a shared or test server.
+- **GitHub:** set `Auth:GitHub:ClientId` and `Auth:GitHub:ClientSecret` (user secrets), callback `/auth/github/callback`.
+  Only logins in `Auth:AdminGitHubLogins` or `Auth:AllowedGitHubLogins` can sign in.
+
+## Project isolation
+
+Every project-owned table has a `ProjectId`. Four layers keep projects apart:
+
+1. Routes under `/api/projects/{projectId}`; non-members get 404 (`ProjectAccessFilter`).
+2. EF Core query filters on the current `IProjectScope`; a query without a scope throws.
+3. Composite foreign keys `(ProjectId, ParentId)`, so a row cannot point at another project's row.
+4. PostgreSQL row-level security (`src/Aidw.Infrastructure/Sql/rls.sql`): one policy per command, forced for every role;
+   the runtime role owns nothing, and cross-project reads exist only as six `SECURITY DEFINER` functions (`Sql/functions.sql`).
+
+Background jobs carry `(projectId, taskId)` and load the task under that project's scope; a mismatch stops the job before any side effect.

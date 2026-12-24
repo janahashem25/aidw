@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Aidw.Infrastructure</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Sql\rls.sql" LogicalName="Aidw.Infrastructure.Sql.rls.sql" />
+    <EmbeddedResource Include="Sql\functions.sql" LogicalName="Aidw.Infrastructure.Sql.functions.sql" />
+    <EmbeddedResource Include="Sql\grants.sql" LogicalName="Aidw.Infrastructure.Sql.grants.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- EF Core is referenced directly so the Api and Worker get the same version as this project. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.*" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.*" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.*" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.*">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.*" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.*" />
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" Version="*" />
+    <PackageReference Include="Hangfire.Core" Version="1.8.*" />
+    <!-- Hangfire references Newtonsoft.Json 11.0.1, which has a known vulnerability; use a current version. -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Aidw.Domain\Aidw.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
