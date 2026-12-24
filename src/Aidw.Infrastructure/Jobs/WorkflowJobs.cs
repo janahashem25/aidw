@@ -80,14 +80,16 @@ public sealed class StepJob(
             await ApplyAndContinueAsync(task, Trigger.Timeout, ct);
             return;
         }
-        if (!await leases.TryAcquireAsync(taskId, WorkerIdentity.Id, ct))
+        // One lease owner per job run, not per process: two jobs for the same task in one Worker must not both get it.
+        var owner = $"{WorkerIdentity.Id}:{Guid.NewGuid():N}";
+        if (!await leases.TryAcquireAsync(taskId, owner, ct))
         {
-            log.LogInformation("Task {TaskId} is leased by another worker; skipping.", taskId);
+            log.LogInformation("Task {TaskId} is already leased by another job; skipping.", taskId);
             return;
         }
 
         using var renewCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        var renewLoop = RenewLeaseLoopAsync(project, taskId, renewCts.Token);
+        var renewLoop = RenewLeaseLoopAsync(project, taskId, owner, renewCts.Token);
         var watch = Stopwatch.StartNew();
         try
         {
@@ -99,13 +101,13 @@ public sealed class StepJob(
             await db.Tasks.Where(t => t.Id == taskId)
                 .ExecuteUpdateAsync(s => s.SetProperty(t => t.ActiveSeconds, t => t.ActiveSeconds + seconds), ct);
 
-            await ApplyAndContinueAsync(task, trigger, ct);
+            await ApplyAndContinueAsync(task, trigger, ct, owner);
         }
         finally
         {
             await renewCts.CancelAsync();
             try { await renewLoop; } catch (OperationCanceledException) { }
-            await leases.ReleaseAsync(taskId, WorkerIdentity.Id, CancellationToken.None);
+            await leases.ReleaseAsync(taskId, owner, CancellationToken.None);
         }
     }
 
@@ -147,7 +149,7 @@ public sealed class StepJob(
         return saved ? output.Trigger : (await steps.FindAsync(key, ct))!.ResultTrigger;
     }
 
-    private async Task ApplyAndContinueAsync(DevTask task, Trigger trigger, CancellationToken ct)
+    private async Task ApplyAndContinueAsync(DevTask task, Trigger trigger, CancellationToken ct, string? owner = null)
     {
         db.ChangeTracker.Clear();
         var outcome = await transitions.ApplyAsync(task.Id, trigger, $"worker:{WorkerIdentity.Id}", task.Version, ct);
@@ -156,6 +158,9 @@ public sealed class StepJob(
             log.LogWarning("Transition {Trigger} on task {TaskId} not applied: {Status} {Error}", trigger, task.Id, outcome.Status, outcome.Error);
             return;
         }
+
+        // Release before the next step is enqueued, so that job can take the lease at once.
+        if (owner is not null) await leases.ReleaseAsync(task.Id, owner, ct);
 
         var state = outcome.To!.Value;
         await events.PublishAsync(new TaskEvent("TaskStateChanged", task.ProjectId.Value, task.Id, state.ToString(), task.Version + 1), ct);
@@ -177,7 +182,7 @@ public sealed class StepJob(
         await tx.CommitAsync(ct);
     }
 
-    private async Task RenewLeaseLoopAsync(ProjectId project, Guid taskId, CancellationToken ct)
+    private async Task RenewLeaseLoopAsync(ProjectId project, Guid taskId, string owner, CancellationToken ct)
     {
         while (!ct.IsCancellationRequested)
         {
@@ -185,7 +190,7 @@ public sealed class StepJob(
             // A separate scope and DbContext: the job's own context is busy with the step.
             await using var s = scopes.CreateAsyncScope();
             s.ServiceProvider.GetRequiredService<IProjectScope>().Enter(project);
-            await s.ServiceProvider.GetRequiredService<LeaseService>().RenewAsync(taskId, WorkerIdentity.Id, ct);
+            await s.ServiceProvider.GetRequiredService<LeaseService>().RenewAsync(taskId, owner, ct);
         }
     }
 }

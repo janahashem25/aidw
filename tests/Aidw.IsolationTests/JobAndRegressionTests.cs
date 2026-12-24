@@ -46,6 +46,10 @@ public sealed class JobTests(AidwFixture fx)
             var t = ("t", (object)task);
             Assert.Equal(1L, await Sql.ScalarAsync<long>(asA, "SELECT count(*) FROM aidw.step_results WHERE \"TaskId\" = @t AND \"State\" = 'PreparingBaseline'", t));
             Assert.Equal(1L, await Sql.ScalarAsync<long>(asA, "SELECT count(*) FROM aidw.task_transitions WHERE \"TaskId\" = @t AND \"FromState\" = 'PreparingBaseline'", t));
+
+            // The planning step calls the AI: two jobs at once must call it only once.
+            await Task.WhenAll(fx.RunStepAsync(fx.A.Id, task), fx.RunStepAsync(fx.A.Id, task));
+            Assert.Equal(1L, await Sql.ScalarAsync<long>(asA, "SELECT count(*) FROM aidw.agent_runs WHERE \"TaskId\" = @t", t));
         }
         finally
         {
