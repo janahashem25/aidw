@@ -129,3 +129,16 @@ header p { margin: .4rem 0 0; }
 .secondary:hover { background: #9d362d12; border-color: var(--stopped); }
 .check { display: flex; gap: .6rem; margin: 1.25rem 0 0; }
 .check input { width: auto; margin: 0; }
+h4 .open { display: flex; justify-content: space-between; gap: 1rem; width: 100%; padding: 0; border: 0; background: none;
+  color: var(--ink); font-weight: 500; font-size: 1.05rem; text-align: left; }
+h4 .open:hover { background: none; }
+h4 .open span { flex: none; color: var(--brass-deep); font-size: .85rem; }
+.shell main > .link { margin-bottom: 1.25rem; color: var(--brass-deep); }
+.result { background: var(--card); border: 1px solid var(--line); padding: 1rem 1.5rem; margin-bottom: .5rem; }
+.result summary { color: var(--ink); font-weight: 700; margin: 0; }
+.result summary small { margin-left: .75rem; color: var(--muted); font-weight: 400; }
+.history { list-style: none; margin: 1rem 0 2rem; padding: 0 0 0 1.25rem; border-left: 1px solid var(--brass); }
+.history li { position: relative; display: flex; gap: 1.25rem; padding: .45rem 0; font-size: .92rem; }
+.history li::before { content: ""; position: absolute; left: calc(-1.25rem - 4.5px); top: .9rem; width: 8px; height: 8px;
+  background: var(--brass); transform: rotate(45deg); }
+.history time { flex: none; min-width: 6.5rem; color: var(--muted); font-variant-numeric: tabular-nums; }

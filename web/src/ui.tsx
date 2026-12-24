@@ -62,6 +62,9 @@ const STATES: Record<string, { stage: number; text: string }> = {
   Cancelled: { stage: -1, text: "Cancelled" },
 };
 
+export const stateText = (state: string) => STATES[state]?.text ?? state;
+export const words = (s: string) => s.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+
 /** Where a task is in the workflow. */
 export function Track({ state, endReason }: { state: string; endReason: string }) {
   const { stage, text } = STATES[state] ?? { stage: -1, text: state };
@@ -71,7 +74,7 @@ export function Track({ state, endReason }: { state: string; endReason: string }
       <ol aria-hidden="true">
         {STAGES.map((s, i) => <li key={s} className={i < stage || state === "Completed" ? "past" : i === stage ? "now" : ""}><span>{s}</span></li>)}
       </ol>
-      <p>{text}{stage < 0 && endReason !== "None" ? `: ${endReason.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()}` : ""}</p>
+      <p>{text}{stage < 0 && endReason !== "None" ? `: ${words(endReason)}` : ""}</p>
     </div>
   );
 }

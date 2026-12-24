@@ -9,6 +9,8 @@ export interface Task {
 }
 export interface PendingApproval { gate: "Plan" | "Diff" | "PullRequest"; artifactId: string; artifactHash: string; hasMigrations: boolean }
 export interface Artifact { id: string; kind: string; content: unknown }
+export interface ArtifactRef { id: string; kind: string; attempt: number; createdAt: string }
+export interface TimelineEvent { kind: "Transition" | "AgentRun" | "SandboxRun" | "Approval"; at: string; data: Record<string, unknown> }
 export interface Decision { gate: string; artifactHash: string; decision: "Approve" | "Reject"; migrationReviewed: boolean }
 
 export class ApiError extends Error {
@@ -59,6 +61,9 @@ export const api = {
   tasks: (id: string) => call<Task[]>(`${project(id)}/tasks`),
   createTask: (id: string, request: string, key: string) =>
     call<Task>(`${project(id)}/tasks`, { request }, { "Idempotency-Key": key }),
+  timeline: (id: string, taskId: string) => call<TimelineEvent[]>(`${project(id)}/tasks/${taskId}/timeline`),
+  artifacts: (id: string, taskId: string) => call<ArtifactRef[]>(`${project(id)}/tasks/${taskId}/artifacts`),
+  cancel: (id: string, taskId: string) => call<unknown>(`${project(id)}/tasks/${taskId}/cancel`, {}),
   artifact: (id: string, taskId: string, artifactId: string) =>
     call<Artifact>(`${project(id)}/tasks/${taskId}/artifacts/${artifactId}`),
   decide: (id: string, taskId: string, decision: Decision, key: string) =>

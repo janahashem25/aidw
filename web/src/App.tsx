@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, type Me, type Project, type Repository, type Task } from "./api";
 import { Review } from "./Review";
+import { TaskPage } from "./TaskPage";
 import { Field, Form, Mark, Track } from "./ui";
 
 export default function App() {
@@ -121,6 +122,7 @@ function ProjectView({ project }: { project: Project }) {
   const [request, setRequest] = useState("");
   // One key per intended task: a retried submit cannot create it twice.
   const [taskKey, setTaskKey] = useState(() => crypto.randomUUID());
+  const [openId, setOpenId] = useState("");
 
   const refresh = useCallback(async () => {
     try {
@@ -134,6 +136,9 @@ function ProjectView({ project }: { project: Project }) {
     const timer = setInterval(() => void refresh(), 2000);
     return () => clearInterval(timer);
   }, [refresh]);
+
+  const open = tasks?.find((t) => t.id === openId);
+  if (open) return <TaskPage projectId={id} task={open} owner={owner} onBack={() => setOpenId("")} onChange={refresh} />;
 
   return (
     <>
@@ -185,7 +190,7 @@ function ProjectView({ project }: { project: Project }) {
       <ul className="tasks">
         {tasks?.map((t) => (
           <li key={t.id}>
-            <h4>{t.title}</h4>
+            <h4><button className="open" onClick={() => { setOpenId(t.id); window.scrollTo(0, 0); }}>{t.title}<span>View details</span></button></h4>
             <Track state={t.state} endReason={t.endReason} />
             <p className="muted">
               {new Date(t.createdAt).toLocaleString()}, attempt {t.attempt} of {t.maxAttempts},

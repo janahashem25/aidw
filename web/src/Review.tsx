@@ -41,8 +41,7 @@ export function Review({ projectId, task, onDone }: { projectId: string; task: T
   return (
     <div className="review">
       {!artifact && !error && <p className="muted">Loading…</p>}
-      {artifact?.kind === "Plan" && <PlanView plan={artifact.content as Plan} />}
-      {artifact?.kind === "ChangeSet" && <Changes set={artifact.content as ChangeSet} />}
+      {artifact && <ArtifactView artifact={artifact} />}
 
       {needsMigrationCheck && (
         <label className="check">
@@ -62,6 +61,24 @@ export function Review({ projectId, task, onDone }: { projectId: string; task: T
       {error && <p className="error" role="alert">{error}</p>}
     </div>
   );
+}
+
+interface Finding { severity: string; category: string; path: string; line: number; message: string; suggestion?: string }
+
+export function ArtifactView({ artifact }: { artifact: Artifact }) {
+  if (artifact.kind === "Plan") return <PlanView plan={artifact.content as Plan} />;
+  if (artifact.kind === "ChangeSet") return <Changes set={artifact.content as ChangeSet} />;
+  if (artifact.kind === "ReviewReport") {
+    const { findings = [] } = artifact.content as { findings?: Finding[] };
+    if (!findings.length) return <p>The reviewer reported no findings.</p>;
+    return (
+      <ul>{findings.map((f, i) => (
+        <li key={i}><strong>{f.severity}</strong> {f.category.toLowerCase()} in <code>{f.path}:{f.line}</code>: {f.message}
+          {f.suggestion && <p className="muted">{f.suggestion}</p>}</li>
+      ))}</ul>
+    );
+  }
+  return <pre>{JSON.stringify(artifact.content, null, 2)}</pre>;
 }
 
 function PlanView({ plan }: { plan: Plan }) {
