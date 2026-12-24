@@ -7,6 +7,8 @@ export interface Task {
   budget: { tokensUsed: number; costUsedUsd: number };
   pendingApproval: PendingApproval | null;
 }
+export interface SearchHit { filePath: string; startLine: number; endLine: number; symbol: string | null; content: string }
+export interface SearchResult { files: number; truncated: boolean; contextTokens: number; contextBudget: number; hits: SearchHit[] }
 export interface PendingApproval { gate: "Plan" | "Diff" | "PullRequest"; artifactId: string; artifactHash: string; hasMigrations: boolean }
 export interface Artifact { id: string; kind: string; content: unknown }
 export interface ArtifactRef { id: string; kind: string; attempt: number; createdAt: string }
@@ -58,6 +60,7 @@ export const api = {
       gitHubRepositoryId: 100000 + Math.floor(Math.random() * 900000000),
       owner, name, defaultBranch: "main", isBenchmarkFixture: false,
     }),
+  search: (id: string, q: string) => call<SearchResult>(`${project(id)}/search?q=${encodeURIComponent(q)}`),
   tasks: (id: string) => call<Task[]>(`${project(id)}/tasks`),
   createTask: (id: string, request: string, key: string) =>
     call<Task>(`${project(id)}/tasks`, { request }, { "Idempotency-Key": key }),

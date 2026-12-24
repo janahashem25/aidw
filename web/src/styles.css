@@ -145,3 +145,12 @@ h4 .open span { flex: none; color: var(--blue); font-size: .8rem; font-weight: 4
   .track li span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .history li { flex-wrap: wrap; gap: .25rem .75rem; }
 }
+
+/* Code search */
+.hits { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .5rem; }
+.hits details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.hits summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; margin: 0; padding: .65rem .9rem;
+  font-family: var(--mono); overflow-wrap: anywhere; }
+.hits summary span { color: var(--muted); }
+.hits pre { margin: 0; padding: .75rem .9rem; border-top: 1px solid var(--line); background: var(--side); font-size: .8rem;
+  max-height: 22rem; overflow: auto; }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, type Me, type Project, type Repository, type Task } from "./api";
 import { Review } from "./Review";
+import { Search } from "./Search";
 import { TaskPage } from "./TaskPage";
 import { Field, Form, Mark, Track } from "./ui";
 
@@ -156,6 +157,8 @@ function ProjectView({ project }: { project: Project }) {
         {repo && <p className="muted">{repo.owner}/{repo.name}, branch {repo.defaultBranch}</p>}
       </header>
       {error && <p className="error">{error}</p>}
+
+      <Search projectId={id} />
 
       {repo === null && (owner
         ? <section className="panel">

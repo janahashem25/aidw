@@ -63,6 +63,7 @@ app.MapPlatformEndpoints();
 var project = app.MapProjectGroup();
 project.MapProjectEndpoints();
 project.MapTaskEndpoints();
+project.MapSearchEndpoints();
 
 app.MapHub<TaskHub>("/hubs/tasks");
 

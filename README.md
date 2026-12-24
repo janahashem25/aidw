@@ -1,5 +1,7 @@
 # AI Developer Workspace (AIDW)
 
+[![CI](https://github.com/janahashem25/aidw/actions/workflows/ci.yml/badge.svg)](https://github.com/janahashem25/aidw/actions/workflows/ci.yml)
+
 A multi-project platform where AI agents plan, code, test and review a .NET change, and a person approves each important step.
 .NET 10, PostgreSQL 17 (row-level security), Hangfire, SignalR, React and TypeScript.
 
@@ -24,6 +26,23 @@ npm.cmd run dev
 ```
 
 Open http://localhost:5173 and sign in with the development login.
+
+## Code search (light version of Phase 2)
+
+Search the words in a project's code: ranked files with line numbers, and how many tokens they would use as context for an agent.
+It reads a local folder on the machine that runs the Api. Set one folder per project, by project key:
+
+```powershell
+dotnet user-secrets set "Search:Folders:orders-api" "C:\path\to\code" --project src/Aidw.Api
+```
+
+Restart the Api. To turn it off: `dotnet user-secrets remove "Search:Folders:orders-api" --project src/Aidw.Api`.
+
+- The folder comes only from configuration, never from a request, and two projects cannot share or nest folders.
+- Links are not followed. `.env`, key, certificate, `appsettings*` and secret files are skipped, and secret-looking values are masked.
+  Masking is a safety net, not a secret scanner.
+- Nothing is stored in the database or sent anywhere. There is no database change.
+- Not done compared with the Phase 2 specification: snapshots at a commit, sandboxed indexing, symbol graph, embeddings and vector search.
 
 ## Status
 
