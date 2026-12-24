@@ -60,7 +60,7 @@ dotnet user-secrets set "Search:Folders:orders-api" "C:\path\to\code" --project 
 
 Restart the Worker and create a task. To go back: `dotnet user-secrets remove "Ai:Provider" --project src/Aidw.Worker`.
 
-- The Planner searches the project's folder for the request's words and sends a few excerpts to the model. Write the request in English.
+- The Planner sends the model a few code excerpts and the lines that mention the request's words. Write the request in English.
 - Without a GPU one plan takes a few minutes. A small model makes mistakes, which is why a person approves the plan.
 - Only a loopback address is accepted for `Ai:Ollama:Url`. Coding, testing and review are still simulated.
 

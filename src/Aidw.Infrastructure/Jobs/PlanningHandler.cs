@@ -33,7 +33,8 @@ public sealed class PlanningHandler(
             await artifacts.AddAsync(task, ArtifactKind.ContextPack,
                 new { excerpts = context.Select(c => new { c.FilePath, c.StartLine, c.EndLine }).ToArray() }, ct);
 
-        var answer = await model.CompleteAsync(task, ActorKind.Planner, PlannerPrompt.System, PlannerPrompt.User(task.Request, context), ct);
+        var answer = await model.CompleteAsync(task, ActorKind.Planner, PlannerPrompt.System,
+            PlannerPrompt.User(task.Request, context, index is null ? null : PlannerPrompt.Mentions(task.Request, index.Chunks)), ct);
         var draft = PlannerPrompt.Parse(answer.Text)
             ?? throw new InvalidOperationException("The model did not return a usable plan.");
 

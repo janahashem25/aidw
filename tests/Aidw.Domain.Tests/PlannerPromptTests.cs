@@ -18,6 +18,21 @@ public class PlannerPromptTests
         Assert.Equal("src/Order.cs", Assert.Single(draft.Files).Path);
     }
 
+    [Fact]
+    public void Mentions_show_what_already_exists()
+    {
+        var chunk = new Aidw.Domain.Search.CodeChunk(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "src/Entities.cs", 10, 12, null,
+            "public sealed class Approval\n{\n    public string? Comment { get; set; }");
+
+        var lines = PlannerPrompt.Mentions("Add a comment field to approvals", [chunk]);
+
+        Assert.Contains("src/Entities.cs:12: public string? Comment { get; set; }", lines);
+    }
+
+    [Fact]
+    public void Repeated_steps_are_listed_once() =>
+        Assert.Single(PlannerPrompt.Parse("""{"steps":["Do it","do it"]}""")!.Steps);
+
     [Theory]
     [InlineData("not json")]
     [InlineData("{ \"summary\": \"x\" }")]

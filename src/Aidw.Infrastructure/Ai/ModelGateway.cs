@@ -49,6 +49,8 @@ public sealed class ModelGateway(
     IOptions<AiOptions> options,
     TimeProvider clock) : IModelGateway
 {
+    private static readonly SimulatedChatClient StandIn = new();
+
     public async Task<AgentCallResult> CompleteAsync(DevTask task, ActorKind agent, string systemPrompt, string userPrompt, CancellationToken ct)
     {
         db.Scope.EnsureOwned(task);
@@ -56,7 +58,10 @@ public sealed class ModelGateway(
         var settings = (await db.ProjectSettingRows.AsNoTracking().SingleAsync(ct)).Settings;
         // A local model replaces the project's model: record its real name, and it costs nothing.
         var local = chat.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata;
-        var modelName = local?.DefaultModelId ?? settings.Model;
+        // Only the Planner uses the local model so far. The other agents' answers are not used yet, so they stay simulated.
+        var standIn = local is not null && agent != ActorKind.Planner;
+        var client = standIn ? StandIn : chat;
+        var modelName = standIn ? "simulated" : local?.DefaultModelId ?? settings.Model;
         var priceOpt = local is not null ? new PriceOptions()
             : opts.Prices.TryGetValue(modelName, out var p) ? p : opts.DefaultPrice;
         var price = new ModelPrice(modelName, priceOpt.InputPerMillion, priceOpt.OutputPerMillion);
@@ -83,9 +88,9 @@ public sealed class ModelGateway(
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         // A model on a small machine without a GPU needs minutes, not seconds.
         timeout.CancelAfter(TimeSpan.FromSeconds(local is null ? opts.CallTimeoutSeconds : Math.Max(opts.CallTimeoutSeconds, 900)));
-        var response = await chat.GetResponseAsync(
+        var response = await client.GetResponseAsync(
             [new ChatMessage(ChatRole.System, systemPrompt), new ChatMessage(ChatRole.User, userPrompt)],
-            new ChatOptions { ModelId = modelName, MaxOutputTokens = opts.MaxOutputTokensPerCall, Temperature = 0f, ResponseFormat = local is null ? null : ChatResponseFormat.Json },
+            new ChatOptions { ModelId = modelName, MaxOutputTokens = opts.MaxOutputTokensPerCall, Temperature = 0f, ResponseFormat = local is null || standIn ? null : ChatResponseFormat.Json },
             timeout.Token);
 
         var tokensIn = response.Usage?.InputTokenCount ?? BudgetGuard.EstimateTokens(systemPrompt + userPrompt);
