@@ -5,7 +5,11 @@ export interface Task {
   id: string; title: string; request: string; state: string; endReason: string;
   attempt: number; maxAttempts: number; createdAt: string;
   budget: { tokensUsed: number; costUsedUsd: number };
+  pendingApproval: PendingApproval | null;
 }
+export interface PendingApproval { gate: "Plan" | "Diff" | "PullRequest"; artifactId: string; artifactHash: string; hasMigrations: boolean }
+export interface Artifact { id: string; kind: string; content: unknown }
+export interface Decision { gate: string; artifactHash: string; decision: "Approve" | "Reject"; migrationReviewed: boolean }
 
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
@@ -55,4 +59,8 @@ export const api = {
   tasks: (id: string) => call<Task[]>(`${project(id)}/tasks`),
   createTask: (id: string, request: string, key: string) =>
     call<Task>(`${project(id)}/tasks`, { request }, { "Idempotency-Key": key }),
+  artifact: (id: string, taskId: string, artifactId: string) =>
+    call<Artifact>(`${project(id)}/tasks/${taskId}/artifacts/${artifactId}`),
+  decide: (id: string, taskId: string, decision: Decision, key: string) =>
+    call<unknown>(`${project(id)}/tasks/${taskId}/approvals`, decision, { "Idempotency-Key": key }),
 };

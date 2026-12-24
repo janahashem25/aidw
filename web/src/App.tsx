@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, type Me, type Project, type Repository, type Task } from "./api";
+import { Review } from "./Review";
 import { Field, Form, Mark, Track } from "./ui";
 
 export default function App() {
@@ -190,6 +191,9 @@ function ProjectView({ project }: { project: Project }) {
               {new Date(t.createdAt).toLocaleString()}, attempt {t.attempt} of {t.maxAttempts},
               {" "}{t.budget.tokensUsed.toLocaleString()} tokens, ${t.budget.costUsedUsd.toFixed(4)}
             </p>
+            {t.pendingApproval && owner && (
+              <Review key={t.pendingApproval.artifactId} projectId={id} task={t} onDone={refresh} />
+            )}
           </li>
         ))}
       </ul>
