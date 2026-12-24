@@ -1,6 +1,29 @@
 # AI Developer Workspace (AIDW)
 
-Backend for the AI Developer Workspace, built from the Final Project Report v2.1 (multi-project).
+A multi-project platform where AI agents plan, code, test and review a .NET change, and a person approves each important step.
+.NET 10, PostgreSQL 17 (row-level security), Hangfire, SignalR, React and TypeScript.
+
+**Current state:** Phase 1. The workflow, approvals, project isolation and audit log work end to end. The agents, builds, tests and pull requests are still simulated.
+
+![A list of tasks with the workflow progress of each one](docs/screenshots/tasks.png)
+
+| Sign in | Task details |
+| --- | --- |
+| ![Sign-in screen](docs/screenshots/sign-in.png) | ![Workflow, results and history of one task](docs/screenshots/task-details.png) |
+
+*Screenshots show sample data.*
+
+## Web app
+
+Needs Node.js 22 or newer. Start the Api and Worker first (see "First run"), then:
+
+```powershell
+cd web
+npm.cmd install
+npm.cmd run dev
+```
+
+Open http://localhost:5173 and sign in with the development login.
 
 ## Status
 
@@ -13,6 +36,8 @@ Phase 1 (Foundation): code complete, simulated agents.
 | `src/Aidw.Api` | Minimal APIs under `/api/projects/{projectId}`, GitHub sign-in (plus a Development-only dev login), approvals, SignalR hub `/hubs/tasks`, OpenAPI at `/openapi/v1.json` |
 | `src/Aidw.Worker` | Hangfire server: step jobs, admission (round-robin across projects) and recovery (expired leases and approvals) every minute |
 | `tests/Aidw.Domain.Tests` | 70 xUnit test cases |
+| `tests/Aidw.IsolationTests` | 41 tests that try to cross from one project into another |
+| `web` | React app: projects, tasks, approvals, results and history |
 
 Phase 1 agents and sandbox runs are **simulated**: a task goes through every state, approval, budget check and audit event,
 but no model is called and no code is built. Phases 2-4 replace the simulated handlers with the indexer, real agents and the sandbox.
@@ -99,7 +124,7 @@ A new project-owned table must also be added to `Sql/rls.sql` and `Sql/grants.sq
 
 ## Isolation tests
 
-37 tests that try to cross from one project into another: database configuration, reads, writes, platform scan
+41 test cases that try to cross from one project into another: database configuration, reads, writes, platform scan
 functions, connection pools, SignalR, jobs, dev login and the full workflow.
 
 They run **only** against `aidw_sec_test`, and **drop and rebuild its `aidw` schema** on every run.
