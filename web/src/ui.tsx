@@ -34,12 +34,12 @@ export function Field({ label, value, onChange, ...rest }: {
   );
 }
 
-/** The product mark: a cut stone, also the shape of every checkpoint on a task's thread. */
+/** The product mark: code brackets around a cursor. */
 export function Mark() {
   return (
     <svg className="mark" viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M16 2 30 16 16 30 2 16z" fill="none" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M16 9 23 16 16 23 9 16z" fill="currentColor" />
+      <path d="M11 7 3 16l8 9M21 7l8 9-8 9" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M16 11v10" stroke="#73d0a0" strokeWidth="3" strokeLinecap="round" />
     </svg>
   );
 }

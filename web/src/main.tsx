@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
-import "@fontsource/bodoni-moda/500.css";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/700.css";
 import "@fontsource/manrope/400.css";
 import "@fontsource/manrope/500.css";
 import "@fontsource/manrope/700.css";

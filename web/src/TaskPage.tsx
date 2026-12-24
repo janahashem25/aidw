@@ -20,7 +20,7 @@ export function TaskPage({ projectId, task, owner, onBack, onChange }: {
   useEffect(() => {
     let stale = false;
     Promise.all([api.timeline(projectId, task.id), api.artifacts(projectId, task.id)]).then(
-      ([t, a]) => { if (!stale) { setTimeline(t); setArtifacts(a); setError(""); } },
+      ([t, a]) => { if (!stale) { setTimeline(ordered(t)); setArtifacts(a); setError(""); } },
       (e: Error) => { if (!stale) setError(e.message); });
     return () => { stale = true; };
   }, [projectId, task.id, task.state, task.attempt, task.budget.tokensUsed]);
@@ -75,6 +75,14 @@ export function TaskPage({ projectId, task, owner, onBack, onChange }: {
   );
 }
 
+// An approval is saved just after the step it unlocks; show it before that step.
+function ordered(events: TimelineEvent[]) {
+  const list = [...events];
+  for (let i = 1; i < list.length; i++)
+    if (list[i].kind === "Approval" && list[i - 1].kind === "Transition" && !String(list[i - 1].data.to).startsWith("Awaiting")) [list[i - 1], list[i]] = [list[i], list[i - 1]];
+  return list;
+}
+
 function Result({ projectId, taskId, item }: { projectId: string; taskId: string; item: ArtifactRef }) {
   const [artifact, setArtifact] = useState<Artifact>();
   const [error, setError] = useState("");
@@ -98,6 +106,6 @@ function describe({ kind, data }: TimelineEvent): string {
     case "Transition": return stateText(String(d.to));
     case "AgentRun": return `${d.agent} agent: ${words(String(d.status))}, ${Number(d.tokensIn) + Number(d.tokensOut)} tokens`;
     case "SandboxRun": return `${d.runKind} build and tests: ${d.exitCode === 0 ? "passed" : `failed (exit ${d.exitCode})`}, ${(Number(d.durationMs) / 1000).toFixed(1)} s`;
-    case "Approval": return `${d.gate === "PullRequest" ? "Pull request" : d.gate} ${String(d.decision).toLowerCase()}${d.comment ? `: ${d.comment}` : ""}`;
+    case "Approval": return `${d.gate === "PullRequest" ? "Pull request" : d.gate === "Diff" ? "Code" : d.gate} ${String(d.decision).toLowerCase()}${d.comment ? `: ${d.comment}` : ""}`;
   }
 }

@@ -28,13 +28,22 @@ function SignIn({ startError, onDone }: { startError: string; onDone: () => Prom
     <div className="signin">
       <section className="hero">
         <p className="brand"><Mark />AI Developer Workspace</p>
-        <h1>Every change, crafted and accounted for.</h1>
-        <p>Describe what you need. Agents plan, code, test and review it, and you approve each step that matters.</p>
-        <Track state="Completed" endReason="None" />
+        <h1>Describe it.<br />Review it.<br />Ship it.</h1>
+        <p>AI agents plan, code, test and review your change. Nothing moves forward without your approval.</p>
+        <figure className="terminal" aria-label="Example task run">
+          <figcaption><i /><i /><i />task run (example)</figcaption>
+          <pre>
+            <span><b>$</b> aidw task "add a discount field to orders"</span>
+            <span className="ok">✓ baseline   build and tests passed</span>
+            <span className="ok">✓ planner    plan ready</span>
+            <span className="wait">● approval   waiting for you</span>
+            <span className="dim">○ coder      next</span>
+          </pre>
+        </figure>
       </section>
       <main>
-      <h2>Welcome back</h2>
-      <p className="muted">Sign in to your workspace.</p>
+      <h2>Sign in</h2>
+      <p className="muted">Open your workspace.</p>
       {startError && <p className="error">{startError}</p>}
       <Form submit="Sign in" onSubmit={async () => {
         try { await api.devLogin(login); }
@@ -166,8 +175,8 @@ function ProjectView({ project }: { project: Project }) {
             setRequest(""); setTaskKey(crypto.randomUUID());
             await refresh();
           }}>
-            <label>
-              What should change?
+            <label className="editor">
+              <span>What should change?</span>
               <textarea required rows={3} maxLength={20000} value={request}
                 placeholder="Add a discount field to orders"
                 onChange={(e) => { setRequest(e.target.value); setTaskKey(crypto.randomUUID()); }} />
