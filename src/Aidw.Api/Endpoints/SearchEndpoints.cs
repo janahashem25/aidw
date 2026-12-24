@@ -22,16 +22,8 @@ public static class SearchEndpoints
                 return Results.Problem(statusCode: 400, title: "Search text needed", detail: "Type up to 200 characters to search for.");
 
             var key = await db.Projects.AsNoTracking().Where(x => x.Id == access.ProjectId).Select(x => x.Key).SingleAsync(ct);
-            var folders = config.GetSection("Search:Folders").GetChildren()
-                .Where(c => !string.IsNullOrWhiteSpace(c.Value))
-                .ToDictionary(c => c.Key, c => c.Value!, StringComparer.OrdinalIgnoreCase);
-
-            if (!folders.TryGetValue(key, out var folder) || !Path.IsPathFullyQualified(folder))
-                return Problem($"Search is not set up for this project. Set Search:Folders:{key} to the full path of its code.");
-
-            // Two projects must never read the same files.
-            if (folders.Any(f => !f.Key.Equals(key, StringComparison.OrdinalIgnoreCase) && CodeFolder.Overlaps(folder, f.Value)))
-                return Problem("This project's code folder overlaps another project's folder. Each project needs its own.");
+            var configured = config.GetSection("Search:Folders").GetChildren().Select(c => KeyValuePair.Create(c.Key, c.Value));
+            if (CodeFolder.ForProject(configured, key, out var problem) is not { } folder) return Problem(problem);
 
             try
             {

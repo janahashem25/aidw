@@ -54,8 +54,12 @@ public sealed class ModelGateway(
         db.Scope.EnsureOwned(task);
         var opts = options.Value;
         var settings = (await db.ProjectSettingRows.AsNoTracking().SingleAsync(ct)).Settings;
-        var priceOpt = opts.Prices.TryGetValue(settings.Model, out var p) ? p : opts.DefaultPrice;
-        var price = new ModelPrice(settings.Model, priceOpt.InputPerMillion, priceOpt.OutputPerMillion);
+        // A local model replaces the project's model: record its real name, and it costs nothing.
+        var local = chat.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata;
+        var modelName = local?.DefaultModelId ?? settings.Model;
+        var priceOpt = local is not null ? new PriceOptions()
+            : opts.Prices.TryGetValue(modelName, out var p) ? p : opts.DefaultPrice;
+        var price = new ModelPrice(modelName, priceOpt.InputPerMillion, priceOpt.OutputPerMillion);
 
         // Fresh usage numbers: other steps of this task may have spent since it was loaded.
         var used = await db.Tasks.AsNoTracking().Where(t => t.Id == task.Id)
@@ -77,10 +81,11 @@ public sealed class ModelGateway(
 
         var started = clock.GetUtcNow();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(TimeSpan.FromSeconds(opts.CallTimeoutSeconds));
+        // A model on a small machine without a GPU needs minutes, not seconds.
+        timeout.CancelAfter(TimeSpan.FromSeconds(local is null ? opts.CallTimeoutSeconds : Math.Max(opts.CallTimeoutSeconds, 900)));
         var response = await chat.GetResponseAsync(
             [new ChatMessage(ChatRole.System, systemPrompt), new ChatMessage(ChatRole.User, userPrompt)],
-            new ChatOptions { ModelId = settings.Model, MaxOutputTokens = opts.MaxOutputTokensPerCall, Temperature = 0f },
+            new ChatOptions { ModelId = modelName, MaxOutputTokens = opts.MaxOutputTokensPerCall, Temperature = 0f, ResponseFormat = local is null ? null : ChatResponseFormat.Json },
             timeout.Token);
 
         var tokensIn = response.Usage?.InputTokenCount ?? BudgetGuard.EstimateTokens(systemPrompt + userPrompt);
@@ -95,7 +100,7 @@ public sealed class ModelGateway(
             TaskId = task.Id,
             Agent = agent,
             Attempt = task.Attempt,
-            Model = settings.Model,
+            Model = modelName,
             PromptVersionHash = Domain.Common.Hashing.Sha256(systemPrompt),
             Status = AgentRunStatus.Succeeded,
             TokensIn = tokensIn,
@@ -118,7 +123,7 @@ public sealed class ModelGateway(
                 "CostUsd" = project_usage."CostUsd" + EXCLUDED."CostUsd"
             """, ct);
         await audit.AppendAsync(new AuditEntry("Agent", agent.ToString(), "agent.call", $"task:{task.Id}",
-            Detail: $"model={settings.Model} in={tokensIn} out={tokensOut} cost={cost:0.000000}"), ct);
+            Detail: $"model={modelName} in={tokensIn} out={tokensOut} cost={cost:0.000000}"), ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
 

@@ -5,7 +5,7 @@
 A multi-project platform where AI agents plan, code, test and review a .NET change, and a person approves each important step.
 .NET 10, PostgreSQL 17 (row-level security), Hangfire, SignalR, React and TypeScript.
 
-**Current state:** Phase 1, plus keyword code search (a light version of Phase 2). The workflow, approvals, project isolation and audit log work end to end. The agents, builds, tests and pull requests are still simulated.
+**Current state:** Phase 1, plus keyword code search (a light version of Phase 2). The workflow, approvals, project isolation and audit log work end to end. The agents, builds, tests and pull requests are still simulated; the Planner can optionally use a local model.
 
 ![A list of tasks with the workflow progress of each one](docs/screenshots/tasks.png)
 
@@ -47,6 +47,22 @@ Restart the Api. To turn it off: `dotnet user-secrets remove "Search:Folders:ord
   Masking is a safety net, not a secret scanner.
 - Nothing is stored in the database or sent anywhere. There is no database change.
 - Not done compared with the Phase 2 specification: snapshots at a commit, sandboxed indexing, symbol graph, embeddings and vector search.
+
+## Planner with a local model (Ollama)
+
+By default every agent is simulated. The Planner can use a model that runs on your own machine, so no key is needed and no code leaves it.
+
+```powershell
+ollama pull qwen2.5-coder:3b
+dotnet user-secrets set "Ai:Provider" "Ollama" --project src/Aidw.Worker
+dotnet user-secrets set "Search:Folders:orders-api" "C:\path\to\code" --project src/Aidw.Worker
+```
+
+Restart the Worker and create a task. To go back: `dotnet user-secrets remove "Ai:Provider" --project src/Aidw.Worker`.
+
+- The Planner searches the project's folder for the request's words and sends a few excerpts to the model. Write the request in English.
+- Without a GPU one plan takes a few minutes. A small model makes mistakes, which is why a person approves the plan.
+- Only a loopback address is accepted for `Ai:Ollama:Url`. Coding, testing and review are still simulated.
 
 ## Status
 

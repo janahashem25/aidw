@@ -67,10 +67,24 @@ public static class DependencyInjection
         services.AddSingleton<AiConcurrencyLimiter>();
         services.AddScoped<IModelGateway, ModelGateway>();
 
-        // Phase 1: simulated model and step handlers. Phase 3 registers the Anthropic and OpenAI clients instead.
-        services.AddSingleton<IChatClient, SimulatedChatClient>();
+        // Ai:Provider = Ollama makes the Planner use a model on this machine. Everything else is still simulated;
+        // Phase 3 registers the Anthropic and OpenAI clients.
+        var ollama = string.Equals(config["Ai:Provider"], "Ollama", StringComparison.OrdinalIgnoreCase);
+        if (ollama)
+        {
+            var url = new Uri(config["Ai:Ollama:Url"] ?? "http://127.0.0.1:11434");
+            // Project code is sent to this address, so it must be this machine.
+            if (!url.IsLoopback) throw new InvalidOperationException("Ai:Ollama:Url must be a local (loopback) address.");
+            var model = config["Ai:Ollama:Model"] ?? "qwen2.5-coder:3b";
+            services.AddSingleton<IChatClient>(_ => new OllamaChatClient(url, model));
+            services.AddScoped<IStepHandler, PlanningHandler>();
+        }
+        else
+        {
+            services.AddSingleton<IChatClient, SimulatedChatClient>();
+            services.AddScoped<IStepHandler, SimulatedPlanningHandler>();
+        }
         services.AddScoped<IStepHandler, SimulatedBaselineHandler>();
-        services.AddScoped<IStepHandler, SimulatedPlanningHandler>();
         services.AddScoped<IStepHandler, SimulatedCodingHandler>();
         services.AddScoped<IStepHandler, SimulatedTestingHandler>();
         services.AddScoped<IStepHandler, SimulatedReviewHandler>();

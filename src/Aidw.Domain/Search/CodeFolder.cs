@@ -83,6 +83,29 @@ public static partial class CodeFolder
         return new FolderIndex(snapshotId, chunks, files.Count, truncated);
     }
 
+    /// <summary>
+    /// The folder configured for one project (Search:Folders:{project key}), or null with the reason.
+    /// Two projects must never read the same files, so overlapping folders are refused.
+    /// </summary>
+    public static string? ForProject(IEnumerable<KeyValuePair<string, string?>> configured, string key, out string problem)
+    {
+        var folders = configured.Where(f => !string.IsNullOrWhiteSpace(f.Value))
+            .ToDictionary(f => f.Key, f => f.Value!, StringComparer.OrdinalIgnoreCase);
+
+        if (!folders.TryGetValue(key, out var folder) || !System.IO.Path.IsPathFullyQualified(folder))
+        {
+            problem = $"Search is not set up for this project. Set Search:Folders:{key} to the full path of its code.";
+            return null;
+        }
+        if (folders.Any(f => !f.Key.Equals(key, StringComparison.OrdinalIgnoreCase) && Overlaps(folder, f.Value)))
+        {
+            problem = "This project's code folder overlaps another project's folder. Each project needs its own.";
+            return null;
+        }
+        problem = "";
+        return folder;
+    }
+
     public static bool IsIndexable(string relativePath)
     {
         var name = relativePath[(relativePath.LastIndexOf('/') + 1)..];
