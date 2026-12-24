@@ -50,6 +50,10 @@ Restart the Api. To turn it off: `dotnet user-secrets remove "Search:Folders:ord
 
 ## Planner with a local model (Ollama)
 
+![A finished task showing the plan written by the local model: steps, files, risks and testing](docs/screenshots/plan.png)
+
+*Sample project names; the plan text is what qwen2.5-coder:3b wrote on a CPU. It is not fully right (some of the listed changes are not needed), which is why a person reviews it.*
+
 By default every agent is simulated. The Planner can use a model that runs on your own machine, so no key is needed and no code leaves it.
 
 ```powershell
