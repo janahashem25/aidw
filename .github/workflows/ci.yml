@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          # Throwaway database that exists only for this run.
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      AIDW_TEST_OWNER_CONNECTION: Host=localhost;Port=5432;Database=aidw_sec_test;Username=aidw_owner;Password=aidw_owner_dev
+      AIDW_TEST_APP_CONNECTION: Host=localhost;Port=5432;Database=aidw_sec_test;Username=aidw_app;Password=aidw_app_dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Create database roles
+        env:
+          PGPASSWORD: postgres
+        run: psql -U postgres -h localhost -v owner_password=aidw_owner_dev -v app_password=aidw_app_dev -f scripts/db/bootstrap.sql
+      - name: Test
+        run: dotnet test Aidw.slnx
+
+  web:
+    name: Web build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
