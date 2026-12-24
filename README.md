@@ -5,7 +5,7 @@
 A multi-project platform where AI agents plan, code, test and review a .NET change, and a person approves each important step.
 .NET 10, PostgreSQL 17 (row-level security), Hangfire, SignalR, React and TypeScript.
 
-**Current state:** Phase 1. The workflow, approvals, project isolation and audit log work end to end. The agents, builds, tests and pull requests are still simulated.
+**Current state:** Phase 1, plus keyword code search (a light version of Phase 2). The workflow, approvals, project isolation and audit log work end to end. The agents, builds, tests and pull requests are still simulated.
 
 ![A list of tasks with the workflow progress of each one](docs/screenshots/tasks.png)
 
@@ -28,6 +28,10 @@ npm.cmd run dev
 Open http://localhost:5173 and sign in with the development login.
 
 ## Code search (light version of Phase 2)
+
+![Code search results for the word approval, with file paths and line numbers](docs/screenshots/search.png)
+
+*Sample project names; the results are from this repository's code.*
 
 Search the words in a project's code: ranked files with line numbers, and how many tokens they would use as context for an agent.
 It reads a local folder on the machine that runs the Api. Set one folder per project, by project key:
