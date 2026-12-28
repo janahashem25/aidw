@@ -66,6 +66,7 @@ export const api = {
     call<Task>(`${project(id)}/tasks`, { request }, { "Idempotency-Key": key }),
   timeline: (id: string, taskId: string) => call<TimelineEvent[]>(`${project(id)}/tasks/${taskId}/timeline`),
   artifacts: (id: string, taskId: string) => call<ArtifactRef[]>(`${project(id)}/tasks/${taskId}/artifacts`),
+  retry: (id: string, taskId: string) => call<unknown>(`${project(id)}/tasks/${taskId}/retry`, {}),
   cancel: (id: string, taskId: string) => call<unknown>(`${project(id)}/tasks/${taskId}/cancel`, {}),
   artifact: (id: string, taskId: string, artifactId: string) =>
     call<Artifact>(`${project(id)}/tasks/${taskId}/artifacts/${artifactId}`),

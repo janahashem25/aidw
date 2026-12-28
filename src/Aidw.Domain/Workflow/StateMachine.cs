@@ -22,6 +22,8 @@ public enum Trigger
     BudgetExceeded,
     Timeout,
     StepFailed,
+    /// <summary>A person asks to run a failed step of the same task again.</summary>
+    Retry,
 }
 
 /// <summary>The parts of a task the transition guards read.</summary>
@@ -29,7 +31,10 @@ public sealed record TaskFacts(
     TaskState State,
     int Attempt,
     int Replans,
-    bool CriticalFixUsed);
+    bool CriticalFixUsed,
+    // Only read for a retry: the state the task failed in, and why.
+    TaskState? FailedIn = null,
+    EndReason Reason = EndReason.None);
 
 /// <summary>Outcome of asking the state machine whether a trigger is allowed.</summary>
 public sealed record TransitionDecision(
@@ -108,11 +113,25 @@ public static class StateMachine
 
             (TaskState.Publishing, Trigger.Published) => Go(f, TaskState.Completed),
 
+            (TaskState.Failed, Trigger.Retry) => Retry(f),
+
             (TaskState.Completed, Trigger.Rollback) => Go(f, TaskState.RolledBack),
 
             _ => TransitionDecision.Deny(f, $"Trigger {t} is not allowed in state {f.State}."),
         };
     }
+
+    /// <summary>
+    /// Only a step that failed can be run again, not a task stopped by policy, budget or time. A retry spends an
+    /// attempt or a replan, so it stays limited and the step gets a new idempotency key.
+    /// </summary>
+    private static TransitionDecision Retry(TaskFacts f) => (f.Reason, f.FailedIn) switch
+    {
+        (EndReason.StepFailed, TaskState.Coding) when f.Attempt < MaxCodingAttempts => Go(f with { Attempt = f.Attempt + 1 }, TaskState.Coding),
+        (EndReason.StepFailed, TaskState.Planning) when f.Replans < MaxReplans => Go(f with { Replans = f.Replans + 1 }, TaskState.Planning),
+        (EndReason.StepFailed, TaskState.Coding or TaskState.Planning) => TransitionDecision.Deny(f, "This task has no retries left. Create a new task."),
+        _ => TransitionDecision.Deny(f, "Only a failed planning or coding step can be retried."),
+    };
 
     private static TransitionDecision BackToCoding(TaskFacts f) =>
         f.Attempt < MaxCodingAttempts

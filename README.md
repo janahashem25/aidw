@@ -80,6 +80,11 @@ dotnet run --project tools/Aidw.Eval                          # all tasks, write
 dotnet run --project tools/Aidw.Eval -- project-description   # one task, prints the diff
 ```
 
+## Retrying a failed task
+
+When planning or coding fails, a project Owner can press **Retry** on the same task. It uses up a coding attempt or a replan,
+and the Coder is told why its last answer could not be used. Tasks stopped by policy, budget or time cannot be retried.
+
 ## Status
 
 Phase 1 (Foundation) is built. Phase 2 has a light version: keyword search over a local folder. With a local model, the
@@ -93,7 +98,7 @@ Testing, review and publishing are **simulated**. A first evaluation of the Plan
 | `src/Aidw.Infrastructure` | EF Core + PostgreSQL with four-layer project isolation, transition service, audit writer, leases, idempotent steps, model gateway (budgets, concurrency, usage), Hangfire jobs, Ollama client and Planner, simulated step handlers |
 | `src/Aidw.Api` | Minimal APIs under `/api/projects/{projectId}`, GitHub sign-in (plus a Development-only dev login), approvals, code search, SignalR hub `/hubs/tasks`, OpenAPI at `/openapi/v1.json` |
 | `src/Aidw.Worker` | Hangfire server: step jobs, admission (round-robin across projects) and recovery (expired leases and approvals) every minute |
-| `tests/Aidw.Domain.Tests` | 118 xUnit test cases |
+| `tests/Aidw.Domain.Tests` | 125 xUnit test cases |
 | `tests/Aidw.IsolationTests` | 41 tests that try to cross from one project into another |
 | `tools/Aidw.Eval` | Runs fixed tasks through the Planner and the Coder and reports the results |
 | `web` | React app: projects, code search, tasks, approvals, results and history |

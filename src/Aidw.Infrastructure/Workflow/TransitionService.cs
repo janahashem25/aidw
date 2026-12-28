@@ -39,7 +39,15 @@ public sealed class TransitionService(AidwDbContext db, AuditWriter audit, TimeP
             return new(TransitionStatus.Conflict, task.State, null, EndReason.None, $"Task is at version {task.Version}, not {v}.");
 
         var from = task.State;
-        var decision = StateMachine.Decide(task.Facts, trigger);
+        var facts = task.Facts;
+        if (trigger == Trigger.Retry)
+        {
+            var failedIn = await db.TaskTransitions.AsNoTracking()
+                .Where(x => x.TaskId == taskId && x.ToState == TaskState.Failed)
+                .OrderByDescending(x => x.Id).Select(x => x.FromState).FirstOrDefaultAsync(ct);
+            facts = facts with { FailedIn = failedIn, Reason = task.EndReason };
+        }
+        var decision = StateMachine.Decide(facts, trigger);
         if (!decision.Allowed)
             return new(TransitionStatus.NotAllowed, from, null, EndReason.None, decision.Error);
 
@@ -49,6 +57,7 @@ public sealed class TransitionService(AidwDbContext db, AuditWriter audit, TimeP
         task.Replans = decision.NewReplans;
         task.CriticalFixUsed = decision.NewCriticalFixUsed;
         if (decision.Reason != EndReason.None) task.EndReason = decision.Reason;
+        else if (trigger == Trigger.Retry) task.EndReason = EndReason.None;
         task.Version++;
         task.UpdatedAt = now;
         task.StateEnteredAt = now;

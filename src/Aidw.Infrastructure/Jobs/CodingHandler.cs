@@ -28,6 +28,8 @@ public sealed class CodingHandler(
 
     private sealed record ApprovedPlan(string Summary, IReadOnlyList<PlanStep> Steps, IReadOnlyList<PlanFileChange> Files);
 
+    private sealed record PreviousChanges(IReadOnlyList<ProposedPatch> Patches, string? Notes);
+
     public async Task<StepOutput> RunAsync(DevTask task, CancellationToken ct)
     {
         var json = await db.Artifacts.AsNoTracking()
@@ -39,6 +41,17 @@ public sealed class CodingHandler(
         var index = await ProjectCode.ReadAsync(db, config, log, task, ct)
             ?? throw new InvalidOperationException("The Coder needs the project's code folder (Search:Folders).");
         var repo = new IndexedRepository(index.Chunks);
+
+        // On another attempt, pass on why the last one produced nothing.
+        string? previousProblem = null;
+        if (task.Attempt > 1)
+        {
+            var last = await db.Artifacts.AsNoTracking()
+                .Where(a => a.TaskId == task.Id && a.Kind == ArtifactKind.ChangeSet)
+                .OrderByDescending(a => a.CreatedAt).Select(a => a.ContentJson).FirstOrDefaultAsync(ct);
+            var changes = last is null ? null : JsonSerializer.Deserialize<PreviousChanges>(last, AidwDbContext.JsonOptions);
+            if (changes is { Patches.Count: 0 }) previousProblem = changes.Notes;
+        }
 
         var patches = new List<ProposedPatch>();
         var skipped = new List<string>();
@@ -59,7 +72,7 @@ public sealed class CodingHandler(
             // Show only the class the request names, when there is one.
             var focus = content is null ? null : CoderPrompt.Focus(content, task.Request);
             var answer = await model.CompleteAsync(task, ActorKind.Coder, CoderPrompt.System,
-                CoderPrompt.User(task.Request, plan.Summary, plan.Steps.Select(s => s.Description).ToList(), path, file.Reason, focus?.Text ?? content), ct);
+                CoderPrompt.User(task.Request, plan.Summary, plan.Steps.Select(s => s.Description).ToList(), path, file.Reason, focus?.Text ?? content, previousProblem), ct);
 
             if (ChangeBuilder.Build(path, file.Change, CoderPrompt.Parse(answer.Text), repo, out var problem, focus) is { } patch)
                 patches.Add(patch);

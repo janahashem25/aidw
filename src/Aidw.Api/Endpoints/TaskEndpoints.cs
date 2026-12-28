@@ -211,6 +211,25 @@ public static class TaskEndpoints
             return Results.Accepted(value: new { state = task.State.ToString(), cancelRequested = true });
         });
 
+        p.MapPost("/tasks/{taskId:guid}/retry", async (Guid taskId, HttpContext http, AidwDbContext db, TransitionService transitions,
+            IWorkflowScheduler scheduler, IEventPublisher events, CancellationToken ct) =>
+        {
+            var access = ProjectAccess.From(http);
+            // A retry spends the budget again, so it is limited to those who may create tasks.
+            if (access.Role != ProjectRole.Owner)
+                return Results.Problem(statusCode: 403, title: "Not allowed", detail: "Only project Owners retry tasks.");
+
+            var task = await db.Tasks.AsNoTracking().SingleOrDefaultAsync(t => t.Id == taskId, ct);
+            if (task is null) return Results.NotFound();
+
+            var outcome = await transitions.ApplyAsync(taskId, Trigger.Retry, access.ActorLabel, task.Version, ct);
+            if (!outcome.Applied) return Results.Conflict(new { error = outcome.Error ?? "The task changed. Reload and try again." });
+
+            await events.PublishAsync(new TaskEvent("TaskStateChanged", task.ProjectId.Value, task.Id, outcome.To.ToString(), task.Version + 1), ct);
+            scheduler.EnqueueStep(task.ProjectId, task.Id);
+            return Results.Ok(new { state = outcome.To.ToString() });
+        });
+
         p.MapPost("/tasks/{taskId:guid}/rollback", () =>
             Results.Problem(statusCode: StatusCodes.Status501NotImplemented, title: "Not available yet",
                 detail: "Rollback closes the pull request and deletes the branch; it arrives with GitHub publishing in Phase 4."));

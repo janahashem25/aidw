@@ -107,6 +107,25 @@ public class StateMachineTests
     public void Budget_exceeded_fails_the_task() =>
         Assert.Equal(EndReason.BudgetExceeded, StateMachine.Decide(new(TaskState.Coding, 1, 0, false), Trigger.BudgetExceeded).Reason);
 
+    [Theory]
+    [InlineData(TaskState.Coding, 1, 0, 2, 0)]
+    [InlineData(TaskState.Planning, 0, 0, 0, 1)]
+    public void A_failed_step_can_be_retried(TaskState failedIn, int attempt, int replans, int newAttempt, int newReplans)
+    {
+        var d = StateMachine.Decide(new(TaskState.Failed, attempt, replans, false, failedIn, EndReason.StepFailed), Trigger.Retry);
+        Assert.Equal(failedIn, d.To);
+        Assert.Equal((newAttempt, newReplans), (d.NewAttempt, d.NewReplans));
+    }
+
+    [Theory]
+    [InlineData(TaskState.Coding, EndReason.StepFailed, 3, 0)]
+    [InlineData(TaskState.Planning, EndReason.StepFailed, 0, 2)]
+    [InlineData(TaskState.Coding, EndReason.PolicyViolation, 1, 0)]
+    [InlineData(TaskState.Coding, EndReason.BudgetExceeded, 1, 0)]
+    [InlineData(TaskState.Testing, EndReason.StepFailed, 1, 0)]
+    public void Retry_is_limited(TaskState failedIn, EndReason reason, int attempt, int replans) =>
+        Assert.False(StateMachine.Decide(new(TaskState.Failed, attempt, replans, false, failedIn, reason), Trigger.Retry).Allowed);
+
     [Fact]
     public void Unknown_trigger_for_state_is_denied() =>
         Assert.False(StateMachine.Decide(new(TaskState.Planning, 0, 0, false), Trigger.Approve).Allowed);

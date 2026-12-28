@@ -15,6 +15,7 @@ export function TaskPage({ projectId, task, owner, onBack, onChange }: {
   const [artifacts, setArtifacts] = useState<ArtifactRef[]>([]);
   const [error, setError] = useState("");
   const [cancelling, setCancelling] = useState(false);
+  const [retrying, setRetrying] = useState(false);
 
   // The task is polled by the parent; reload the history whenever it changes.
   useEffect(() => {
@@ -24,6 +25,13 @@ export function TaskPage({ projectId, task, owner, onBack, onChange }: {
       (e: Error) => { if (!stale) setError(e.message); });
     return () => { stale = true; };
   }, [projectId, task.id, task.state, task.attempt, task.budget.tokensUsed]);
+
+  async function retry() {
+    setRetrying(true);
+    try { await api.retry(projectId, task.id); await onChange(); setError(""); }
+    catch (e) { setError((e as Error).message); }
+    setRetrying(false);
+  }
 
   async function cancel() {
     if (!cancelling) return setCancelling(true);
@@ -67,6 +75,10 @@ export function TaskPage({ projectId, task, owner, onBack, onChange }: {
           </li>
         ))}
       </ol>
+
+      {owner && task.state === "Failed" && task.endReason === "StepFailed" && (
+        <button onClick={() => void retry()} disabled={retrying}>Retry</button>
+      )}
 
       {owner && !FINISHED.includes(task.state) && (
         <button className="secondary" onClick={() => void cancel()}>{cancelling ? "Confirm cancel" : "Cancel task"}</button>

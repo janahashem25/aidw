@@ -32,11 +32,14 @@ public static partial class CoderPrompt
         """;
 
     /// <param name="content">The current file, or null for a new file.</param>
-    public static string User(string request, string summary, IReadOnlyList<string> steps, string path, string reason, string? content)
+    public static string User(string request, string summary, IReadOnlyList<string> steps, string path, string reason, string? content,
+        string? previousProblem = null)
     {
         var text = new StringBuilder("Requested change:\n").Append(request.Trim())
             .Append("\n\nApproved plan: ").Append(summary).Append('\n').AppendJoin('\n', steps.Select(s => "- " + s))
             .Append("\n\nFile: ").Append(path).Append("\nWhy it changes: ").Append(reason).Append('\n');
+        // The model answers the same input the same way, so a retry has to say what went wrong.
+        if (previousProblem is not null) text.Append("\nYour previous answer could not be used. ").Append(previousProblem).Append('\n');
         if (content is null) return text.Append("\nThis file does not exist yet.\n").ToString();
         return text.Append("\nCurrent content:\n").Append(Excerpt(content, request + " " + reason)).Append('\n').ToString();
     }
