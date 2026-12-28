@@ -54,7 +54,7 @@ Restart the Api. To turn it off: `dotnet user-secrets remove "Search:Folders:ord
 
 *Sample project names; the plan text is what qwen2.5-coder:3b wrote on a CPU. It is not fully right (some of the listed changes are not needed), which is why a person reviews it.*
 
-By default every agent is simulated. The Planner can use a model that runs on your own machine, so no key is needed and no code leaves it.
+By default every agent is simulated. The Planner and the Coder can use a model that runs on your own machine, so no key is needed and no code leaves it. The Coder proposes changes to up to three files of the approved plan; you read the diffs and approve or reject them. Your files are never changed.
 
 ```powershell
 ollama pull qwen2.5-coder:3b
@@ -70,10 +70,10 @@ Restart the Worker and create a task. To go back: `dotnet user-secrets remove "A
 
 ## Status
 
-Phase 1 (Foundation) is built. Phase 2 has a light version: keyword search over a local folder. The Planner can use a local model.
-Coding, testing, review and publishing are **simulated**: a task goes through every state, approval, budget check and audit
-event, but no code is changed, built or pushed. Not built yet: commit snapshots, the sandbox, the symbol graph, vector search
-and evaluation.
+Phase 1 (Foundation) is built. Phase 2 has a light version: keyword search over a local folder. With a local model, the
+Planner writes the plan and the Coder proposes changes as diffs for your approval. The diffs are never applied, built or run.
+Testing, review and publishing are **simulated**. Not built yet: commit snapshots, the sandbox, the symbol graph, vector
+search and evaluation.
 
 | Project | What it does |
 | --- | --- |
@@ -81,7 +81,7 @@ and evaluation.
 | `src/Aidw.Infrastructure` | EF Core + PostgreSQL with four-layer project isolation, transition service, audit writer, leases, idempotent steps, model gateway (budgets, concurrency, usage), Hangfire jobs, Ollama client and Planner, simulated step handlers |
 | `src/Aidw.Api` | Minimal APIs under `/api/projects/{projectId}`, GitHub sign-in (plus a Development-only dev login), approvals, code search, SignalR hub `/hubs/tasks`, OpenAPI at `/openapi/v1.json` |
 | `src/Aidw.Worker` | Hangfire server: step jobs, admission (round-robin across projects) and recovery (expired leases and approvals) every minute |
-| `tests/Aidw.Domain.Tests` | 96 xUnit test cases |
+| `tests/Aidw.Domain.Tests` | 113 xUnit test cases |
 | `tests/Aidw.IsolationTests` | 41 tests that try to cross from one project into another |
 | `web` | React app: projects, code search, tasks, approvals, results and history |
 

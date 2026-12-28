@@ -58,7 +58,7 @@ export function TaskPage({ projectId, task, owner, onBack, onChange }: {
       {artifacts.map((a) => <Result key={a.id} projectId={projectId} taskId={task.id} item={a} />)}
 
       <h3>History</h3>
-      <p className="muted">In this phase the agents, builds and tests are simulated.</p>
+      <p className="muted">Proposed code is never applied to your files. Builds, tests, review and publishing are simulated.</p>
       <ol className="history">
         {timeline?.map((e, i) => (
           <li key={i}>

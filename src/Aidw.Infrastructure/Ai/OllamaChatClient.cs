@@ -10,7 +10,7 @@ public sealed class OllamaChatClient(Uri url, string model) : IChatClient
 {
     /// <summary>Small limits: the target machine has no GPU and 8 GB of memory.</summary>
     private const int ContextWindow = 8192;
-    private const int MaxAnswerTokens = 800;
+    private const int MaxAnswerTokens = 1200;
 
     // The caller's cancellation token sets the time limit; HttpClient's default of 100 seconds is too short here.
     private readonly HttpClient _http = new() { BaseAddress = url, Timeout = Timeout.InfiniteTimeSpan };

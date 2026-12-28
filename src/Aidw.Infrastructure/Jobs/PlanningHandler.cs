@@ -24,7 +24,7 @@ public sealed class PlanningHandler(
 
     public async Task<StepOutput> RunAsync(DevTask task, CancellationToken ct)
     {
-        var index = await ReadCodeAsync(task, ct);
+        var index = await ProjectCode.ReadAsync(db, config, log, task, ct);
         IReadOnlyList<CodeChunk> context = index is null
             ? []
             : ContextPackBuilder.Build(task.ProjectId.Value, index.SnapshotId, KeywordSearch.Rank(index.Chunks, task.Request), ContextTokens).Chunks;
@@ -61,26 +61,5 @@ public sealed class PlanningHandler(
         };
         await artifacts.AddAsync(task, ArtifactKind.Plan, plan, ct);
         return new StepOutput(Trigger.PlanProduced);
-    }
-
-    /// <summary>The project's code, or null when no folder is set up or it cannot be read.</summary>
-    private async Task<FolderIndex?> ReadCodeAsync(DevTask task, CancellationToken ct)
-    {
-        var key = await db.Projects.AsNoTracking().Where(p => p.Id == task.ProjectId).Select(p => p.Key).SingleAsync(ct);
-        var configured = config.GetSection("Search:Folders").GetChildren().Select(c => KeyValuePair.Create(c.Key, c.Value));
-        if (CodeFolder.ForProject(configured, key, out var problem) is not { } folder)
-        {
-            log.LogInformation("Planning without code: {Problem}", problem);
-            return null;
-        }
-        try
-        {
-            return CodeFolder.Read(folder, task.ProjectId.Value);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
-        {
-            log.LogWarning(e, "Planning without code: the folder of project {ProjectId} could not be read.", task.ProjectId);
-            return null;
-        }
     }
 }

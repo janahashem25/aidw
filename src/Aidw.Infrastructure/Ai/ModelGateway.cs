@@ -58,8 +58,8 @@ public sealed class ModelGateway(
         var settings = (await db.ProjectSettingRows.AsNoTracking().SingleAsync(ct)).Settings;
         // A local model replaces the project's model: record its real name, and it costs nothing.
         var local = chat.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata;
-        // Only the Planner uses the local model so far. The other agents' answers are not used yet, so they stay simulated.
-        var standIn = local is not null && agent != ActorKind.Planner;
+        // Only the Planner and the Coder use the local model. The other agents' answers are not used yet, so they stay simulated.
+        var standIn = local is not null && agent is not (ActorKind.Planner or ActorKind.Coder);
         var client = standIn ? StandIn : chat;
         var modelName = standIn ? "simulated" : local?.DefaultModelId ?? settings.Model;
         var priceOpt = local is not null ? new PriceOptions()
