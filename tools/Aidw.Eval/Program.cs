@@ -60,6 +60,7 @@ foreach (var task in selected)
     var planTime = watch.Elapsed;
     var plan = PlannerPrompt.Parse(planAnswer);
     var planScore = Scoring.Plan(plan, task.File);
+    var narrowed = Scoring.Plan(plan is null ? null : PlanScope.Narrow(plan, task.Request, chunks), task.File);
 
     var content = repo.Content(task.File)!;
     var focus = CoderPrompt.Focus(content, task.Request);
@@ -79,8 +80,8 @@ foreach (var task in selected)
     }
     var codeScore = Scoring.Code(patch, problem, task.Expect);
 
-    results.Add(new EvalResult(task, planScore, codeScore, planTime, codeTime));
-    Console.WriteLine($"    right file: {planScore.FoundFile}, diff: {codeScore.Diff}, expected text: {codeScore.HasExpected}. {codeScore.Problem}");
+    results.Add(new EvalResult(task, planScore, narrowed, codeScore, planTime, codeTime));
+    Console.WriteLine($"    right file: {planScore.FoundFile} -> {narrowed.FoundFile}, other files: {planScore.OtherFiles} -> {narrowed.OtherFiles}, diff: {codeScore.Diff}, expected text: {codeScore.HasExpected}. {codeScore.Problem}");
     if (only is not null && patch is not null) Console.WriteLine(patch.UnifiedDiff);
 
     // Written after every task, so that stopping early keeps what was measured.

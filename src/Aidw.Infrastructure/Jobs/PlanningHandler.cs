@@ -34,6 +34,7 @@ public sealed class PlanningHandler(
             PlannerPrompt.User(task.Request, context, index is null ? null : PlannerPrompt.Mentions(task.Request, index.Chunks)), ct);
         var draft = PlannerPrompt.Parse(answer.Text)
             ?? throw new InvalidOperationException("The model did not return a usable plan.");
+        if (index is not null) draft = PlanScope.Narrow(draft, task.Request, index.Chunks);
 
         var known = index?.Chunks.Select(c => c.FilePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var risks = draft.Risks.ToList();

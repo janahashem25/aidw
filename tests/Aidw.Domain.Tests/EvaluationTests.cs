@@ -25,13 +25,13 @@ public class EvaluationTests
     [Fact]
     public void The_report_counts_results()
     {
-        var result = new EvalResult(new EvalCase("id", "a | b", "x", []), new PlanScore(true, false, 1),
+        var result = new EvalResult(new EvalCase("id", "a | b", "x", []), new PlanScore(true, false, 1), new PlanScore(true, true, 0),
             new CodeScore(false, false, "no lines"), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(20));
 
         var report = Scoring.Markdown("m", new DateOnly(2026, 1, 2), [result], 8);
 
         Assert.Contains("1 of 8 tasks", report);
-        Assert.Contains("| Planner listed the right file | 0/1 |", report);
+        Assert.Contains("| Model listed the right file | 0/1 |", report);
         Assert.Contains("a \\| b", report);
     }
 }

@@ -12,7 +12,8 @@ public sealed record PlanScore(bool Usable, bool FoundFile, int OtherFiles);
 
 public sealed record CodeScore(bool Diff, bool HasExpected, string Problem);
 
-public sealed record EvalResult(EvalCase Case, PlanScore Plan, CodeScore Code, TimeSpan PlanTime, TimeSpan CodeTime);
+/// <summary><c>Plan</c> is the model's own list of files; <c>Narrowed</c> is the same list after <see cref="PlanScope"/>.</summary>
+public sealed record EvalResult(EvalCase Case, PlanScore Plan, PlanScore Narrowed, CodeScore Code, TimeSpan PlanTime, TimeSpan CodeTime);
 
 /// <summary>
 /// Scores what the Planner and the Coder returned. The checks are simple on purpose: they show whether the right
@@ -45,15 +46,21 @@ public static class Scoring
             .Append($"Model `{model}`, {date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}, {done} of {total} tasks.\n\n")
             .Append("| Measure | Result |\n|---|---|\n")
             .Append($"| Planner returned a usable plan | {results.Count(r => r.Plan.Usable)}/{done} |\n")
-            .Append($"| Planner listed the right file | {results.Count(r => r.Plan.FoundFile)}/{done} |\n")
+            .Append($"| Model listed the right file | {results.Count(r => r.Plan.FoundFile)}/{done} |\n")
+            .Append($"| Right file after the plan was narrowed | {results.Count(r => r.Narrowed.FoundFile)}/{done} |\n")
+            .Append($"| Other files listed by the model, all tasks | {results.Sum(r => r.Plan.OtherFiles)} |\n")
+            .Append($"| Other files after narrowing, all tasks | {results.Sum(r => r.Narrowed.OtherFiles)} |\n")
             .Append($"| Coder produced a valid diff | {results.Count(r => r.Code.Diff)}/{done} |\n")
             .Append($"| Diff contains the expected text | {results.Count(r => r.Code.HasExpected)}/{done} |\n\n")
             .Append("The Coder is given the right file even when the Planner missed it, so the two are measured separately. ")
             .Append("\"Contains the expected text\" does not mean the code is correct: nothing is built or run.\n\n")
-            .Append("| Task | Right file | Other files | Diff | Expected text | Plan (s) | Code (s) | Problem |\n")
-            .Append("|---|---|---|---|---|---|---|---|\n");
+            .Append("Narrowing keeps only the files that declare a type named in the request, and new files. Both numbers come from the ")
+            .Append("same model answers. The rule was written after reading earlier results of these tasks, and most of them name a ")
+            .Append("type, so they favour it.\n\n")
+            .Append("| Task | Right file | Other files | Narrowed: right file | Narrowed: other files | Diff | Expected text | Plan (s) | Code (s) | Problem |\n")
+            .Append("|---|---|---|---|---|---|---|---|---|---|\n");
         foreach (var r in results)
-            text.Append($"| {Cell(r.Case.Request)} | {Yes(r.Plan.FoundFile)} | {r.Plan.OtherFiles} | {Yes(r.Code.Diff)} | {Yes(r.Code.HasExpected)} ")
+            text.Append($"| {Cell(r.Case.Request)} | {Yes(r.Plan.FoundFile)} | {r.Plan.OtherFiles} | {Yes(r.Narrowed.FoundFile)} | {r.Narrowed.OtherFiles} | {Yes(r.Code.Diff)} | {Yes(r.Code.HasExpected)} ")
                 .Append($"| {r.PlanTime.TotalSeconds:0} | {r.CodeTime.TotalSeconds:0} | {Cell(r.Code.Problem)} |\n");
         return text.ToString();
     }
