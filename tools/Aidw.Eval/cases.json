@@ -1,0 +1,67 @@
+[
+  {
+    "id": "project-description",
+    "request": "Add a Description property to the Project class",
+    "file": "src/Aidw.Infrastructure/Persistence/Entities.cs",
+    "expect": [
+      "Description"
+    ]
+  },
+  {
+    "id": "user-email",
+    "request": "Add an Email property to the User class",
+    "file": "src/Aidw.Infrastructure/Persistence/Entities.cs",
+    "expect": [
+      "Email"
+    ]
+  },
+  {
+    "id": "approval-cancelled",
+    "request": "Add a Cancelled value to the ApprovalDecision enum",
+    "file": "src/Aidw.Infrastructure/Persistence/Entities.cs",
+    "expect": [
+      "Cancelled"
+    ]
+  },
+  {
+    "id": "answer-tokens",
+    "request": "Raise MaxAnswerTokens in OllamaChatClient to 1600",
+    "file": "src/Aidw.Infrastructure/Ai/OllamaChatClient.cs",
+    "expect": [
+      "1600"
+    ]
+  },
+  {
+    "id": "coder-files",
+    "request": "Change MaxFiles in CodingHandler from 3 to 5",
+    "file": "src/Aidw.Infrastructure/Jobs/CodingHandler.cs",
+    "expect": [
+      "5"
+    ]
+  },
+  {
+    "id": "changed-lines",
+    "request": "Change MaxChangedLinesPerTask in PatchValidator to 3000",
+    "file": "src/Aidw.Domain/Patches/PatchValidator.cs",
+    "expect": [
+      "3000"
+    ]
+  },
+  {
+    "id": "coding-attempts",
+    "request": "Change MaxCodingAttempts in StateMachine to 5",
+    "file": "src/Aidw.Domain/Workflow/StateMachine.cs",
+    "expect": [
+      "5"
+    ]
+  },
+  {
+    "id": "health-version",
+    "request": "Add a version field with the value 1.0 to the /health response",
+    "file": "src/Aidw.Api/Program.cs",
+    "expect": [
+      "version",
+      "1.0"
+    ]
+  }
+]

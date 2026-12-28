@@ -5,6 +5,9 @@
     <Project Path="src/Aidw.Infrastructure/Aidw.Infrastructure.csproj" />
     <Project Path="src/Aidw.Worker/Aidw.Worker.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Aidw.Eval/Aidw.Eval.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Aidw.Domain.Tests/Aidw.Domain.Tests.csproj" />
     <Project Path="tests/Aidw.IsolationTests/Aidw.IsolationTests.csproj" />

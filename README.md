@@ -68,12 +68,24 @@ Restart the Worker and create a task. To go back: `dotnet user-secrets remove "A
 - Without a GPU one plan takes a few minutes. A small model makes mistakes, which is why a person approves the plan.
 - Only a loopback address is accepted for `Ai:Ollama:Url`. Coding, testing and review are still simulated.
 
+## Evaluation
+
+`tools/Aidw.Eval` runs eight fixed tasks on this repository through the Planner and the Coder with the local model. It
+counts how often the Planner lists the right file, how often the Coder produces a valid diff and whether the new lines
+contain the expected text. It does not check that the code compiles or is correct. It uses no database and changes no
+source file. With Ollama running and no GPU, expect it to take about half an hour or more.
+
+```powershell
+dotnet run --project tools/Aidw.Eval                          # all tasks, writes docs/evaluation.md
+dotnet run --project tools/Aidw.Eval -- project-description   # one task, prints the diff
+```
+
 ## Status
 
 Phase 1 (Foundation) is built. Phase 2 has a light version: keyword search over a local folder. With a local model, the
 Planner writes the plan and the Coder proposes changes as diffs for your approval. The diffs are never applied, built or run.
-Testing, review and publishing are **simulated**. Not built yet: commit snapshots, the sandbox, the symbol graph, vector
-search and evaluation.
+Testing, review and publishing are **simulated**. A first evaluation of the Planner and the Coder runs from the command line
+(see below). Not built yet: commit snapshots, the sandbox, the symbol graph, vector search and the full benchmark.
 
 | Project | What it does |
 | --- | --- |
@@ -81,8 +93,9 @@ search and evaluation.
 | `src/Aidw.Infrastructure` | EF Core + PostgreSQL with four-layer project isolation, transition service, audit writer, leases, idempotent steps, model gateway (budgets, concurrency, usage), Hangfire jobs, Ollama client and Planner, simulated step handlers |
 | `src/Aidw.Api` | Minimal APIs under `/api/projects/{projectId}`, GitHub sign-in (plus a Development-only dev login), approvals, code search, SignalR hub `/hubs/tasks`, OpenAPI at `/openapi/v1.json` |
 | `src/Aidw.Worker` | Hangfire server: step jobs, admission (round-robin across projects) and recovery (expired leases and approvals) every minute |
-| `tests/Aidw.Domain.Tests` | 113 xUnit test cases |
+| `tests/Aidw.Domain.Tests` | 118 xUnit test cases |
 | `tests/Aidw.IsolationTests` | 41 tests that try to cross from one project into another |
+| `tools/Aidw.Eval` | Runs fixed tasks through the Planner and the Coder and reports the results |
 | `web` | React app: projects, code search, tasks, approvals, results and history |
 
 ## Requirements

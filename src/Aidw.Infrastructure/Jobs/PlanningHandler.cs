@@ -17,9 +17,6 @@ namespace Aidw.Infrastructure.Jobs;
 public sealed class PlanningHandler(
     AidwDbContext db, IModelGateway model, ArtifactService artifacts, IConfiguration config, ILogger<PlanningHandler> log) : IStepHandler
 {
-    /// <summary>Kept small so that a model without a GPU answers in minutes.</summary>
-    private const int ContextTokens = 2_000;
-
     public TaskState State => TaskState.Planning;
 
     public async Task<StepOutput> RunAsync(DevTask task, CancellationToken ct)
@@ -27,7 +24,7 @@ public sealed class PlanningHandler(
         var index = await ProjectCode.ReadAsync(db, config, log, task, ct);
         IReadOnlyList<CodeChunk> context = index is null
             ? []
-            : ContextPackBuilder.Build(task.ProjectId.Value, index.SnapshotId, KeywordSearch.Rank(index.Chunks, task.Request), ContextTokens).Chunks;
+            : ContextPackBuilder.Build(task.ProjectId.Value, index.SnapshotId, KeywordSearch.Rank(index.Chunks, task.Request), PlannerPrompt.ContextTokens).Chunks;
 
         if (context.Count > 0)
             await artifacts.AddAsync(task, ArtifactKind.ContextPack,
