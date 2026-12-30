@@ -54,6 +54,10 @@ Restart the Api. To turn it off: `dotnet user-secrets remove "Search:Folders:ord
 
 *Sample project names; the plan text is what qwen2.5-coder:3b wrote on a CPU. It is not fully right (some of the listed changes are not needed), which is why a person reviews it.*
 
+![A finished task showing the code changes the local model proposed, as a diff for two files](docs/screenshots/diff.png)
+
+*Sample project names; the diff is what qwen2.5-coder:3b proposed for this request. It still needs fixing: the new C# line is badly indented, and the web type gets a `Description` field with a capital D (off the right edge) that the Api does not send. Nothing was applied.*
+
 By default every agent is simulated. The Planner and the Coder can use a model that runs on your own machine, so no key is needed and no code leaves it. The Coder proposes changes to up to three files of the approved plan; you read the diffs and approve or reject them. Your files are never changed.
 
 ```powershell
