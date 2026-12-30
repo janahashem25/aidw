@@ -56,7 +56,7 @@ public static class ChangeBuilder
         {
             // Never take a whole new file for an existing one: the model may have seen only part of it.
             if (answer.Edits.Count == 0) { problem = "the model did not say which lines to replace"; return null; }
-            changed = TextPatch.Apply(focus?.Text ?? original, answer.Edits, out problem);
+            changed = TextPatch.Apply(focus?.Text ?? original, focus is null ? answer.Edits : WithoutRepeats(answer.Edits), out problem);
             problem = problem.TrimEnd('.');
             // Show what the model looked for, so a person can see why it failed.
             if (changed is null)
@@ -77,5 +77,24 @@ public static class ChangeBuilder
         if (TextPatch.Diff(path, original, changed) is not { } diff) { problem = "the answer changes nothing"; return null; }
         problem = "";
         return new ProposedPatch(path, diff);
+    }
+
+    /// <summary>
+    /// A small model can add the same property after every line it looks at. Inside one type a repeated property
+    /// never compiles, so an edit that only adds properties an earlier edit already added is dropped.
+    /// </summary>
+    private static List<CodeEdit> WithoutRepeats(IReadOnlyList<CodeEdit> edits)
+    {
+        var added = new HashSet<string>(StringComparer.Ordinal);
+        var kept = new List<CodeEdit>();
+        foreach (var edit in edits)
+        {
+            var before = edit.Find.Split('\n').Select(l => l.Trim()).ToHashSet(StringComparer.Ordinal);
+            var lines = edit.Replace.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && !before.Contains(l)).ToList();
+            if (lines.Count > 0 && lines.All(l => l.Contains("{ get;", StringComparison.Ordinal) && added.Contains(l))) continue;
+            added.UnionWith(lines);
+            kept.Add(edit);
+        }
+        return kept;
     }
 }

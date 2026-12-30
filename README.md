@@ -104,7 +104,7 @@ Testing, review and publishing are **simulated**. A first evaluation of the Plan
 | `src/Aidw.Infrastructure` | EF Core + PostgreSQL with four-layer project isolation, transition service, audit writer, leases, idempotent steps, model gateway (budgets, concurrency, usage), Hangfire jobs, Ollama client and Planner, simulated step handlers |
 | `src/Aidw.Api` | Minimal APIs under `/api/projects/{projectId}`, GitHub sign-in (plus a Development-only dev login), approvals, code search, SignalR hub `/hubs/tasks`, OpenAPI at `/openapi/v1.json` |
 | `src/Aidw.Worker` | Hangfire server: step jobs, admission (round-robin across projects) and recovery (expired leases and approvals) every minute |
-| `tests/Aidw.Domain.Tests` | 127 xUnit test cases |
+| `tests/Aidw.Domain.Tests` | 129 xUnit test cases |
 | `tests/Aidw.IsolationTests` | 41 tests that try to cross from one project into another |
 | `tools/Aidw.Eval` | Runs fixed tasks through the Planner and the Coder and reports the results |
 | `web` | React app: projects, code search, tasks, approvals, results and history |

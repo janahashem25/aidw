@@ -35,7 +35,13 @@ public static class Scoring
             .Where(l => l.StartsWith('+') && !l.StartsWith("+++", StringComparison.Ordinal))
             .Select(l => l[1..]));
         var missing = expect.Where(e => !added.Contains(e, StringComparison.OrdinalIgnoreCase)).ToList();
-        return new(true, missing.Count == 0, missing.Count == 0 ? "" : $"the new lines do not contain {string.Join(", ", missing)}");
+        if (missing.Count > 0) return new(true, false, $"the new lines do not contain {string.Join(", ", missing)}");
+
+        // The same property added twice does not compile, so it does not count.
+        var repeated = added.Split('\n').Select(l => l.Trim())
+            .Where(l => l.Contains("{ get;", StringComparison.Ordinal))
+            .GroupBy(l => l, StringComparer.Ordinal).Any(g => g.Count() > 1);
+        return new(true, !repeated, repeated ? "the same property is added more than once" : "");
     }
 
     public static string Markdown(string model, DateOnly date, IReadOnlyList<EvalResult> results, int total)

@@ -28,8 +28,9 @@ public static partial class PlanScope
         if (declared.Count == 0) return plan;
 
         var paths = declared.Select(d => d.FilePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var existing = chunks.Select(c => c.FilePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var kept = plan.Files
-            .Where(f => paths.Contains(f.Path) || f.Change.Equals("Create", StringComparison.OrdinalIgnoreCase))
+            .Where(f => paths.Contains(f.Path) || f.Change.Equals("Create", StringComparison.OrdinalIgnoreCase) && !existing.Contains(f.Path))
             .ToList();
         var left = plan.Files.Except(kept).Select(f => f.Path).ToList();
         kept.AddRange(declared

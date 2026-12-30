@@ -100,6 +100,23 @@ public class CoderTests
     }
 
     [Fact]
+    public void A_property_repeated_by_the_model_is_added_once()
+    {
+        const string code = "public class Project\n{\n    public int Id { get; set; }\n    public string Name { get; set; }\n}";
+        const string extra = "\n    public string Description { get; set; }";
+        var answer = new CodeAnswer(
+        [
+            new("    public int Id { get; set; }", "    public int Id { get; set; }" + extra),
+            new("    public string Name { get; set; }", "    public string Name { get; set; }" + extra),
+        ], null);
+
+        var patch = ChangeBuilder.Build("src/E.cs", FileChange.Modify, answer, Repo(("src/E.cs", code)), out _,
+            CoderPrompt.Focus(code, "Add a Description property to the Project class"));
+
+        Assert.Single(patch!.UnifiedDiff.Split('\n').Where(l => l.StartsWith('+') && l.Contains("Description")));
+    }
+
+    [Fact]
     public void No_class_is_picked_when_the_request_names_none() =>
         Assert.Null(CoderPrompt.Focus(TwoClasses, "Add a priority to comments"));
 

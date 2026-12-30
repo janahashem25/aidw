@@ -23,6 +23,13 @@ public class EvaluationTests
         Assert.Equal(expected, Scoring.Code(new ProposedPatch("x", diff), "", ["Widget"]).HasExpected);
 
     [Fact]
+    public void A_property_added_twice_does_not_count()
+    {
+        var diff = "--- a/x\n+++ b/x\n@@ -1 +1,2 @@\n+int Size { get; }\n+int Size { get; }";
+        Assert.False(Scoring.Code(new ProposedPatch("x", diff), "", ["Size"]).HasExpected);
+    }
+
+    [Fact]
     public void The_report_counts_results()
     {
         var result = new EvalResult(new EvalCase("id", "a | b", "x", []), new PlanScore(true, false, 1), new PlanScore(true, true, 0),
